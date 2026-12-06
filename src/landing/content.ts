@@ -70,6 +70,13 @@ export const STANDINGS = {
   ],
 } as const
 
+/**
+ * Výsledky VČHL na ahl.cz (CTA v hlavičce `/zapasy`). Bez `souteznirocnikid`,
+ * takže ahl.cz sám ukáže aktuální ročník a odkaz se mezi sezónami nemění.
+ * „On-line zápisy“ ahl.cz jsou společné pro všechny soutěže, proto sem nevedou.
+ */
+export const LEAGUE_RESULTS_URL = 'https://www.ahl.cz/soutez/vychodoceska_hokejova_liga/vysledky/'
+
 export const SEASON_STATS = {
   seasonLabel: '2025/2026',
   items: [
