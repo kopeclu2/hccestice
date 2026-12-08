@@ -361,13 +361,24 @@ export const Matches: CollectionConfig = {
       admin: {
         initCollapsed: true,
         description:
-          'Tresty hráčů HC Čestice ze zápisu o utkání. Plní synchronizace; tresty soupeře se neukládají.',
+          'Tresty ze zápisu o utkání. Plní synchronizace; u trestů soupeře se hráč neukládá.',
       },
       fields: [
         {
           type: 'row',
           fields: [
             { name: 'time', type: 'text', label: 'Čas (mm:ss)' },
+            {
+              name: 'side',
+              type: 'select',
+              label: 'Strana',
+              // Výchozí `ours`: tresty uložené před zavedením pole byly jen naše.
+              defaultValue: 'ours',
+              options: [
+                { label: 'HC Čestice', value: 'ours' },
+                { label: 'Soupeř', value: 'opp' },
+              ],
+            },
             { name: 'minutes', type: 'number', label: 'Minuty', min: 0 },
             { name: 'kind', type: 'text', label: 'Druh trestu' },
             { name: 'reason', type: 'text', label: 'Důvod' },

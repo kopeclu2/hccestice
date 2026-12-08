@@ -1139,7 +1139,7 @@ nelaďila dvě chování.
 | ročník | `souteznirocnikid` | `seasons.ahl.competitionYearId` | **mění se každý ročník** |
 | tým Čestice | `ucastniksouteznihorocnikuid` | `seasons.ahl.participantId` | **mění se každý ročník**, stabilní ID klubu AHL nemá |
 | soupeř | jen názvy | `opponents.aliases[]` | neznámý se založí a zapíše varování; hardcode `LEGACY_ALIASES` v `sync/opponents.ts` slouží jen k prvnímu naplnění |
-| branky, sestava, tabulka, tresty, statistika zápasu | žádné | pole uvnitř dokumentu (`matches.goals` / `lineup` / `penalties` / `stats`) | **přepisují se celé**, jen když se normalizovaný snapshot liší od DB; tresty jen naše, soupeřovy se neukládají |
+| branky, sestava, tabulka, tresty, statistika zápasu | žádné | pole uvnitř dokumentu (`matches.goals` / `lineup` / `penalties` / `stats`) | **přepisují se celé**, jen když se normalizovaný snapshot liší od DB; tresty soupeře bez hráče (`side: 'opp'`) |
 
 - ID ročníku a týmu patří k **sezóně**, ne do globalu. Prázdná se doplní
   autodetekcí (ročník je `<option selected>`, tým je odkaz `ucastnici/?…uid=`
@@ -1195,8 +1195,10 @@ nelaďila dvě chování.
 - **Popisky play-off se liší mezi výpisem a detailem**; fázi odvozuje
   `phaseFromCompetition` (`ahl/parse/dom.ts`) normalizací a regexem, ne
   přesnou shodou.
-- **Tabulka Tresty** se ukládá **jen za Čestice** (`matches.penalties`) —
-  tresty soupeře jsme se rozhodli neukládat. Řádek nese jen **kód týmu**
+- **Tabulka Tresty** se ukládá za oba týmy (`matches.penalties`, pole `side`),
+  ale u soupeře **bez hráče**: jen čas, minuty, druh a důvod (rozhodnutí
+  uživatele 7. 12. 2026 — jméno hráče cizího klubu web nepotřebuje, tak ho
+  ani nedrží; do 7. 12. se tresty soupeře neukládaly vůbec). Řádek nese jen **kód týmu**
   (`CES`, `ZH`), který nejde spárovat s názvem týmu, takže se strana určuje
   postupně: `hracid` hráče v sestavě → mapa kód→strana odvozená z branek →
   doplnění druhého kódu (`resolveSides` v `ahl/parse/match.ts`). Když stranu
@@ -1313,6 +1315,12 @@ začne brát nové pole**, jinak ho už odehrané zápasy nikdy nedostanou.
   (`YYYY-MM-DD-<opponents.slug>`, den v Europe/Prague, kolize `-2`, `-3`…)
   a až potom unikátní index `matches_slug_idx`. Kolize shodí migraci, ne
   běžící web. `down` index i sloupec odstraní.
+- Migrace `20261207_151452_opp_penalties` **před buildem**. Je aditivní:
+  enum `enum_matches_penalties_side` a sloupec `matches_penalties.side`
+  s `DEFAULT 'ours'`, takže existující tresty (dosud jen naše) dostanou
+  správnou stranu bez backfillu. Tresty soupeře doplní `DETAIL_VERSION` 3
+  při prvním skutečném (due) běhu nebo ručním „Spustit teď" — zápasy
+  aktuální sezóny se zápisem se stáhnou znovu.
 
 # Detail zápasu
 
@@ -1396,13 +1404,16 @@ s `report = post.id`.
 - **Průběh zápasu** (`MatchTimeline`, `buildTimeline` v
   `matchDetailView.ts`) — jedna časová osa po třetinách místo dřívějších
   bloků Branky + Tresty (rozhodnutí uživatele 14. 10. 2026, předlohou je
-  Livesport). Ukazuje **jen stranu HC Čestice**: naše góly (tmavý puk bez
+  Livesport). **Jména jen u HC Čestice**: naše góly (tmavý puk bez
   podkladu, stav, střelec, PP/OS/SN, asistence) a naše tresty (minuty
   v malém žlutém poli, od 5 min v červeném — token `--color-penalty`
   v `globals.css`, `danger`). Gól soupeře je jen tlumený řádek se stavem
   a názvem soupeře, kvůli průběhu skóre; jména střelce a asistentů typ
-  `MatchTimelineEvent` vůbec nenese, takže nejdou ani do cache. Soupeřovy
-  tresty se neukládají vůbec.
+  `MatchTimelineEvent` vůbec nenese, takže nejdou ani do cache. Trest
+  soupeře je stejně tlumený (minuty v šedém poli `bg-paper`, název soupeře,
+  druh a důvod), bez hráče (7. 12. 2026). Počet TM v hlavičce panelu,
+  souhrn, widget `matchPenalties` i JSON-LD počítají jen naše tresty;
+  trest bez `side` (uložený dřív) se bere jako náš.
   - Rozhodující nájezd je v CMS `strength: 'SN'` a patří do úseku
     „Nájezdy", ne do 3. třetiny (viz Zvláštnosti HTML na ahl.cz).
   - Skóre úseku: třetiny 1–3 z `thirds` (synchronizace ukládá jen tři),
@@ -1463,9 +1474,9 @@ nemá tabuli, takže `h1` s titulkem je viditelný (jinak je u tabule jen
 Události osy se před seskupením stabilně řadí podle času (nájezd `SN` na
 konec) — ručně zadané neseřazené branky by jinak daly dvě skupiny téhož
 názvu a duplicitní React `key`. Změna tvaru view-modelu znamená novou verzi
-klíče `unstable_cache` (teď `['match-detail', 'v4']`; v4: třetiny a skóre
-úseku osy jsou `{ home, away }`, ne řetězec „3:1“), jinak by stará entry
-stránku shodila.
+klíče `unstable_cache` (teď `['match-detail', 'v5']`; v4: třetiny a skóre
+úseku osy jsou `{ home, away }`, ne řetězec „3:1“; v5: tresty na ose nesou
+`ours`), jinak by stará entry stránku shodila.
 
 ## Výsledek zápasu a výpisy na `/zapasy`
 

@@ -203,7 +203,8 @@ export type ArticleGoal = {
 export type MatchTimelineEvent =
   | ({ type: 'goal'; ours: true } & Omit<ArticleGoal, 'ours'>)
   | { type: 'goal'; ours: false; time: string; score: string }
-  | ({ type: 'penalty' } & MatchPenaltyRow)
+  | ({ type: 'penalty'; ours: true } & MatchPenaltyRow)
+  | ({ type: 'penalty'; ours: false } & Omit<MatchPenaltyRow, 'player'>)
 
 /** Úsek časové osy: třetina, prodloužení, nájezdy. */
 export type MatchTimelinePeriod = {
@@ -213,7 +214,10 @@ export type MatchTimelinePeriod = {
   events: MatchTimelineEvent[]
 }
 
-/** Trest hráče HC Čestice (soupeřovy tresty zápis do CMS neukládá). */
+/**
+ * Trest hráče HC Čestice. Soupeřův trest se ukládá bez hráče, takže na ose
+ * je `Omit<MatchPenaltyRow, 'player'>` (viz `MatchTimelineEvent`).
+ */
 export type MatchPenaltyRow = {
   /** „12:34". */
   time: string
