@@ -48,7 +48,7 @@ const ROW =
 const CELL = 'flex h-5 items-center md:h-6'
 
 /**
- * Časová osa zápasu ve stylu Livesportu, ale jen se stranou HC Čestice:
+ * Časová osa zápasu ve stylu Livesportu, se jmény jen u HC Čestice:
  * pruh třetiny se skóre úseku, pod ním události v pořadí, jak šly.
  *
  * - **Náš gól** — tmavý puk, stav v lime pilulce, střelec a PP/OS/SN,
@@ -56,8 +56,10 @@ const CELL = 'flex h-5 items-center md:h-6'
  * - **Gól soupeře** — světlý puk, název soupeře a tlumený stav, bez jmen
  *   hráčů (rozhodnutí uživatele 14. 10. 2026; jména ve view-modelu ani
  *   nejsou). Je tu jen proto, aby byl vidět průběh skóre.
- * - **Trest** — minuty v malém žlutém poli, vyšší tresty v červeném. Soupeřovy
- *   tresty zápis do CMS neukládá.
+ * - **Trest** — minuty v malém žlutém poli, vyšší tresty v červeném.
+ * - **Trest soupeře** — ztišeně jako gól soupeře: minuty v šedém poli,
+ *   název soupeře, druh a důvod. Hráče synchronizace neukládá (rozhodnutí
+ *   uživatele 7. 12. 2026). Počet TM v hlavičce panelu je jen náš.
  *
  * Stav po brance je v pořadí domácí : hosté, stejně jako tabule v hlavičce.
  * Ikony a pole jsou `aria-hidden`; význam nese `sr-only` text na začátku
@@ -84,7 +86,7 @@ export function MatchTimeline({
   // Podnadpisy o úroveň pod nadpisem panelu (h2 na detailu, h3 v článku).
   const Sub = titleAs === 'h3' ? 'h4' : 'h3'
   const hasPenalties = periods.some((period) =>
-    period.events.some((event) => event.type === 'penalty'),
+    period.events.some((event) => event.type === 'penalty' && event.ours),
   )
 
   return (
@@ -157,9 +159,11 @@ function EventIcon({ event }: { event: MatchTimelineEvent }) {
       <span
         className={cn(
           'inline-grid h-5 min-w-4 place-items-center rounded-tag px-0.75 text-eyebrow font-bold tabular-nums',
-          event.minutes != null && event.minutes >= MAJOR_MINUTES
-            ? 'bg-danger text-on-contrast'
-            : 'bg-penalty text-penalty-ink',
+          !event.ours
+            ? 'bg-paper text-faint'
+            : event.minutes != null && event.minutes >= MAJOR_MINUTES
+              ? 'bg-danger text-on-contrast'
+              : 'bg-penalty text-penalty-ink',
         )}
       >
         {event.minutes ?? '–'}
@@ -197,6 +201,20 @@ function EventScore({ event }: { event: MatchTimelineEvent }) {
 }
 
 function EventBody({ event, opponentName }: { event: MatchTimelineEvent; opponentName: string }) {
+  if (event.type === 'penalty' && !event.ours) {
+    return (
+      <>
+        <div className="text-sm font-semibold text-pretty break-words text-faint md:text-base">
+          <span className="sr-only">
+            Trest soupeře{event.minutes != null ? ` ${event.minutes} min` : ''}:{' '}
+          </span>
+          <span aria-hidden>{opponentName}</span>
+        </div>
+        <MatchMeta className="mt-0.5 text-xs" items={[event.kind, event.reason]} />
+      </>
+    )
+  }
+
   if (event.type === 'penalty') {
     return (
       <>

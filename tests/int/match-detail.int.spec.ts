@@ -374,6 +374,48 @@ describe('tresty a statistika', () => {
     expect(detail.penalties[2]?.reason).toBeNull()
   })
 
+  it('trest soupeře je jen na ose, bez hráče; souhrn minut a výpis trestů jsou naše', () => {
+    const detail = toMatchDetail(
+      baseMatch({
+        penalties: [
+          { time: '04:25', side: 'ours', minutes: 2, kind: 'Menší trest', playerName: 'Vašata' },
+          {
+            time: '04:25',
+            side: 'opp',
+            minutes: 5,
+            kind: 'Větší trest',
+            reason: 'Krosček',
+            // I kdyby jméno v DB bylo (ruční zápis), web ho nečte.
+            playerName: 'Cizí Hráč',
+          },
+        ],
+      }),
+      null,
+    )
+    expect(detail.penaltyMinutes).toBe(2)
+    expect(detail.penalties.map((p) => p.player)).toEqual(['Vašata'])
+    const events = detail.timeline.flatMap((period) => period.events)
+    expect(events).toEqual([
+      expect.objectContaining({ type: 'penalty', ours: true, player: 'Vašata' }),
+      {
+        type: 'penalty',
+        ours: false,
+        time: '04:25',
+        minutes: 5,
+        kind: 'Větší trest',
+        reason: 'Krosček',
+      },
+    ])
+  })
+
+  it('trest bez `side` (uložený před tresty soupeře) je náš', () => {
+    const detail = toMatchDetail(
+      baseMatch({ penalties: [{ time: '01:00', minutes: 2, playerName: 'A' }] }),
+      null,
+    )
+    expect(detail.penalties).toHaveLength(1)
+  })
+
   it('statistika vynechá řádky s hodnotami null a bez statistiky je prázdná', () => {
     const detail = toMatchDetail(
       baseMatch({
