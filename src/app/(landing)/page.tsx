@@ -7,6 +7,8 @@ import { RenderLandingBlocks } from '@/landing/blocks/render'
 import { fetchSite, fetchSiteConfig, mapFooter } from '@/landing/data/site'
 import { HomeJsonLd } from '@/landing/features/pages/components/HomeJsonLd'
 import { fetchPageBySlug } from '@/landing/features/pages/data'
+import { PopupModal } from '@/landing/features/popups/components/PopupModal'
+import { fetchPopups } from '@/landing/features/popups/data'
 import { LandingFooter } from '@/landing/layout/LandingFooter'
 import { PageCanvas } from '@/landing/ui/PageCanvas'
 import { CLUB_NAME } from '@/lib/club'
@@ -31,10 +33,11 @@ export const revalidate = 600
  */
 export default async function LandingPage() {
   const { isEnabled: draft } = await draftMode()
-  const [page, siteConfig, site] = await Promise.all([
+  const [page, siteConfig, site, popups] = await Promise.all([
     fetchPageBySlug('home'),
     fetchSiteConfig(),
     fetchSite(),
+    fetchPopups(),
   ])
 
   return (
@@ -53,6 +56,9 @@ export default async function LandingPage() {
       )}
 
       <LandingFooter content={mapFooter(siteConfig)} site={site} />
+
+      {/* Bez zapnutého okna se klientská komponenta nevykreslí, takže stránka nestáhne ani bajt navíc. V živém náhledu v adminu okno nevyskakuje. */}
+      {!draft && popups.length > 0 && <PopupModal popups={popups} />}
 
       <HomeJsonLd site={site} />
     </PageCanvas>

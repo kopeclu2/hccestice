@@ -102,6 +102,11 @@ const nextConfig: NextConfig = {
       {
         pathname: '/logo-cestice-v2.png',
       },
+      {
+        // Ukázkové obrázky interních katalogů (`/vzory/vyskakovaci-okna`).
+        pathname: '/vzory/**',
+        search: '',
+      },
     ],
     /**
      * `qualities` tu záměrně **není**. V Next 16 defaultuje na `[75]` a

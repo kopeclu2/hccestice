@@ -20,6 +20,7 @@ import { Opponents } from './collections/Opponents'
 import { Pages } from './collections/Pages'
 import { People } from './collections/People'
 import { Players } from './collections/Players'
+import { Popups } from './collections/Popups'
 import { Posts } from './collections/Posts'
 import { Products } from './collections/Products'
 import { Seasons } from './collections/Seasons'
@@ -127,6 +128,7 @@ export default buildConfig({
     Players,
     Matches,
     Trainings,
+    Popups,
     Opponents,
     Galleries,
     Sponsors,

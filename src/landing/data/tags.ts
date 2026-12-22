@@ -22,6 +22,8 @@ export const CACHE_TAGS = {
   matches: 'matches-list',
   /** Termíny tréninků (home sekce a `/treninky`). */
   trainings: 'trainings-list',
+  /** Vyskakovací okna homepage (`features/popups/data.ts`). */
+  popups: 'popups-list',
   /** Menu na každé stránce (`features/navigation/data.ts`). */
   navigation: 'navigation',
   /** Přepínač režimu údržby (`landing/data/maintenance.ts`). */
