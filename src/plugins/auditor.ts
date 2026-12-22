@@ -42,6 +42,7 @@ const TRACKED_COLLECTIONS = [
   'players',
   'matches',
   'trainings',
+  'popups',
   'opponents',
   'galleries',
   'sponsors',

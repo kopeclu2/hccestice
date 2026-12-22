@@ -77,6 +77,7 @@ export interface Config {
     players: Player;
     matches: Match;
     trainings: Training;
+    popups: Popup;
     opponents: Opponent;
     galleries: Gallery;
     sponsors: Sponsor;
@@ -114,6 +115,7 @@ export interface Config {
     players: PlayersSelect<false> | PlayersSelect<true>;
     matches: MatchesSelect<false> | MatchesSelect<true>;
     trainings: TrainingsSelect<false> | TrainingsSelect<true>;
+    popups: PopupsSelect<false> | PopupsSelect<true>;
     opponents: OpponentsSelect<false> | OpponentsSelect<true>;
     galleries: GalleriesSelect<false> | GalleriesSelect<true>;
     sponsors: SponsorsSelect<false> | SponsorsSelect<true>;
@@ -1959,6 +1961,77 @@ export interface Training {
   createdAt: string;
 }
 /**
+ * Okno, které se jednou ukáže návštěvníkovi homepage. Ukáže se jen zapnuté a v nastaveném období; zavřené okno se už stejnému návštěvníkovi neukáže.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "popups".
+ */
+export interface Popup {
+  id: number;
+  /**
+   * Jen pro orientaci v adminu, na webu se nezobrazí.
+   */
+  title: string;
+  /**
+   * Všechny vzhledy vedle sebe ukazuje stránka /vzory/vyskakovaci-okna. „Velká fotka" a „Fotka vedle textu" bez nahrané fotky se ukážou jako Karta.
+   */
+  variant: 'card' | 'photo-full' | 'split' | 'dark' | 'poster';
+  /**
+   * Volitelné. Prázdné = od zapnutí.
+   */
+  startsAt?: string | null;
+  /**
+   * Volitelné. Prázdné = do vypnutí.
+   */
+  endsAt?: string | null;
+  /**
+   * Karta: fotka na šířku 3:2. Velká fotka: na výšku 4:5, aspoň 1080 × 1350 px, dole klidnější plocha pro text. Fotka vedle textu: čtverec, aspoň 1200 × 1200 px, motiv uprostřed. Tmavé okno: volitelná, ukáže se jen jako ztmavený pruh nahoře. Plakát (povinný): celý obrázek i s textem, nejlépe na výšku 4:5 (1080 × 1350 px, v Canvě „Instagram příspěvek na výšku"); nic se neořízne. Kromě plakátu je fotka jen ozdobná a nemá v sobě mít text.
+   */
+  image?: (number | null) | Media;
+  /**
+   * Povinné. Přepište sem hlavní text z plakátu, např. „Vánoční turnaj HC Čestice, 27. 12. od 10:00 na zimním stadionu, vstup zdarma". Čtečka obrazovky ho přečte místo obrázku.
+   */
+  imageAlt?: string | null;
+  /**
+   * Malý popisek nad nadpisem, např. „Vánoce 2026".
+   */
+  eyebrow?: string | null;
+  /**
+   * Povinné.
+   */
+  heading?: string | null;
+  /**
+   * Volitelné. Pár vět, odstavce se oddělují prázdným řádkem.
+   */
+  body?: string | null;
+  /**
+   * Volitelné. Bez textu se tlačítko nezobrazí.
+   */
+  ctaLabel?: string | null;
+  /**
+   * Např. /zapasy nebo https://… Povinná, když je vyplněný text tlačítka. U plakátu volitelná: vyplněná udělá z celého obrázku odkaz.
+   */
+  ctaUrl?: string | null;
+  /**
+   * Vypnuté okno se na webu neukáže, i kdyby bylo v nastaveném období.
+   */
+  active?: boolean | null;
+  /**
+   * Když je aktuálních víc oken, ukáže se jen to s vyšším číslem.
+   */
+  priority?: number | null;
+  /**
+   * Zvýšením čísla se okno ukáže znovu i těm, kdo ho už zavřeli. Oprava překlepu verzi měnit nemusí.
+   */
+  version: number;
+  /**
+   * Za kolik sekund po otevření stránky se okno ukáže.
+   */
+  delaySeconds: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Timeline na stránce Historie klubu. Milníky bez fotky se vykreslí jen textově, prázdné éry se nezobrazí.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2410,6 +2483,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'trainings';
         value: number | Training;
+      } | null)
+    | ({
+        relationTo: 'popups';
+        value: number | Popup;
       } | null)
     | ({
         relationTo: 'opponents';
@@ -3566,6 +3643,29 @@ export interface TrainingsSelect<T extends boolean = true> {
   note?: T;
   joint?: T;
   hiddenOnWeb?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "popups_select".
+ */
+export interface PopupsSelect<T extends boolean = true> {
+  title?: T;
+  variant?: T;
+  startsAt?: T;
+  endsAt?: T;
+  image?: T;
+  imageAlt?: T;
+  eyebrow?: T;
+  heading?: T;
+  body?: T;
+  ctaLabel?: T;
+  ctaUrl?: T;
+  active?: T;
+  priority?: T;
+  version?: T;
+  delaySeconds?: T;
   updatedAt?: T;
   createdAt?: T;
 }

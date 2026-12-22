@@ -184,6 +184,7 @@ describe('CACHE_TAGS', () => {
         'galleries-list',
         'matches-list',
         'trainings-list',
+        'popups-list',
         'navigation',
         'maintenance',
         'redirects',

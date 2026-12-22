@@ -81,6 +81,12 @@ export default async function CookiesPage() {
             </tbody>
           </table>
           <p>
+            Zavřené vyskakovací okno na úvodní stránce (např. vánoční přání) si pamatujeme v
+            úložišti prohlížeče (localStorage, klíč <code>hc-popups</code>), aby se vám neukazovalo
+            při každé návštěvě. Uloží se jen číslo okna a jeho verze, údaj nikam neodchází a smažete
+            ho vyčištěním dat webu v prohlížeči. Souhlas se pro něj nevyžaduje.
+          </p>
+          <p>
             Formuláře chrání před spamem služba Cloudflare Turnstile. Nepoužívá cookies ani jiné
             úložiště v prohlížeči, ale při odeslání formuláře Cloudflare zpracuje vaši IP adresu a
             technické údaje o prohlížeči, aby poznal, že formulář odesílá člověk.

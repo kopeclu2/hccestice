@@ -1039,6 +1039,143 @@ např. „úterý 3. 11. 2026, 16:00–17:15, Muži + děti". Blok `landingTrain
    (starý build čte sloupce při každém čtení `pages`; viz „Nasazení →
    Migrace"). Před ní zálohovat obě tabulky `…_trainings_rows`.
 
+# Vyskakovací okna (kolekce `popups`)
+
+Okno na homepage (vánoční přání, turnaj, nová sezóna), které správce zakládá
+v adminu (**Obsah → Vyskakovací okna**) a zapíná/vypíná přepínačem. Jeden
+dokument je jedno okno; ukáže se vždy jen jedno.
+
+| díl | kde |
+|---|---|
+| kolekce | `src/collections/Popups.ts` (čtení veřejnosti jen `active`, přihlášený vidí vše; sledovaná auditorem) |
+| fetcher | `features/popups/data.ts` → `fetchPopups` (`cachedQuery`, klíč `popups` `v2`, tag `popups-list`, `revalidate: 3600`) |
+| výběr okna | `features/popups/view/popup.ts` (`toPopupView`, `resolvePopupVariant`, `isPopupLive`, `pickPopup`; čisté, testované v `tests/int/popups.int.spec.ts`) |
+| paměť | `features/popups/memory.ts` (`localStorage`, klíč `hc-popups`, mapa `{ id okna: verze }`) |
+| chování | `features/popups/components/PopupModal.tsx` (klientská: výběr okna, cookie lišta, paměť, časování); vykresluje ji `(landing)/page.tsx` jen když je zapnuté aspoň jedno okno a mimo draft mód |
+| dialog | `features/popups/components/PopupDialog.tsx` (nativní `<dialog>`, `showModal`, `markSeen`); líný chunk, `PopupModal` ho načte přes `dynamic()` až po zpoždění okna |
+| vzhledy | `PopupContent.tsx` (výběr vzhledu, `popupFrameClassName`, `popupLabelProps`) → `PopupCard`, `PopupPhotoFull`, `PopupSplit`, `PopupDark`, `PopupPoster`, sdílené díly `PopupParts.tsx`; bez hooků a bez `<dialog>` |
+| katalog | `/vzory/vyskakovaci-okna` (všechny vzhledy staticky vedle sebe, noindex; obrázky jsou placeholdery v `public/vzory/`, povolené v `images.localPatterns`) |
+| seed | `scripts/seed/seed-popup.ts` (vánoce 2026, `variant: 'card'`, zakládá **vypnuté**; výchozí je nanečisto, zápis `--apply`) |
+
+## Vzhledy (`variant`)
+
+Správce volí v poli **Vzhled okna**; admin u každého vzhledu ukazuje jen
+pole, která dávají smysl (`admin.condition`).
+
+| hodnota | vzhled | bez fotky |
+|---|---|---|
+| `card` (výchozí) | fotka 3:2 nahoře, text pod ní | karta bez fotky |
+| `photo-full` | celé okno je fotka (4:5, pod `sm` 2:3), text na přechodu `pine-deep` dole, skleněný křížek | → `card` |
+| `split` | od `md` fotka vlevo a text vpravo, pod `md` jako karta | → `card` |
+| `dark` | panel `bg-contrast`, `DotEyebrow`, lime tlačítko; fotka jen jako ztmavený pruh nahoře | tmavý panel bez pruhu |
+| `poster` | celé okno je jeden obrázek s textem (Canva), neořezává se; s `ctaUrl` je celý obrázek odkaz | → `card` **bez** obrázku |
+
+- **Fallback rozhoduje mapování** (`resolvePopupVariant` v `toPopupView`),
+  `PopupContent` ho jen jistí pro ručně skládaná view (katalog). Plakát bez
+  obrázku nebo bez `imageAlt` spadne na kartu bez obrázku (ořez by rozsekal
+  jeho text); okno bez nadpisu, které neskončí jako plakát, `toPopupView`
+  vrátí `null` a fetcher ho zahodí.
+- **Nadpis není `required` v DB.** U plakátu je skrytý a Payload skrytá pole
+  nevaliduje, ale `NOT NULL` by uložení plakátu shodilo na insertu. Povinnost
+  hlídá `validate` (výchozí `text` s `required` mimo plakát). Plakát má
+  povinný obrázek a `imageAlt` („Co je na plakátu"), který je zároveň `alt`
+  obrázku, textem odkazu i jménem dialogu (`aria-label`). U ostatních
+  vzhledů je fotka ozdobná (`alt=""`) a dialog pojmenovává nadpis.
+- `PopupView` je unie podle `variant` (`PopupTextView | PopupPosterView`);
+  změna tvaru zvedla klíč cache na `v2`.
+
+## Dopad na rychlost
+
+Okno nesmí zpomalit homepage (naměřeno na produkčním buildu `next build`,
+22. 12. 2026):
+
+- **TTFB se nemění.** `/` je statická ISR stránka, okna čte tagovaná cache
+  (`fetchPopups`), žádný dotaz při requestu. Chyba čtení (chybějící tabulka
+  před migrací, výpadek DB) se zachytí ve `fetchPopups`, vrátí `[]` a
+  stránka se vyrenderuje bez okna; výjimka se nezacachuje.
+- **Bez zapnutého okna nejde na stránku nic navíc.** `page.tsx` vykreslí
+  `PopupModal` jen při `popups.length > 0`, takže v RSC payloadu ani HTML
+  není odkaz na klientskou komponentu. Kód `PopupModal` (výběr okna, paměť,
+  ~0,75 kB gzip) ale leží v chunku, který stránka stahuje tak jako tak;
+  Turbopack ho do chunku seskupí podle route, ne podle podmíněného renderu.
+- **Dialog je líný chunk** (`PopupDialog` + vzhledy + `Button` + ikona,
+  8,6 kB raw, ~2,7 kB gzip) a v HTML homepage není. `PopupModal` ho stahuje
+  (`loadDialog()`) až po uplynutí `delaySeconds` a jen tomu, komu se okno
+  skutečně ukáže: kdo ho už viděl nebo nemá `localStorage`, ho nestahuje
+  vůbec. Fotka okna se stahuje až s vykreslením dialogu, takže nesoutěží
+  o LCP.
+- Při změně `PopupModal` / `PopupDialog` hlídat, aby `PopupModal` neimportoval
+  nic z `PopupContent`, `PopupParts`, `components/ui` ani ikony staticky —
+  jinak se těžká část vrátí do hlavního balíčku. Ověření:
+  `grep -l showModal .next/static/chunks/*.js` a porovnat se `script src`
+  v `.next/server/app/index.html`.
+
+## Co se rozhoduje kde
+
+- **Server** vrací všechna zapnutá okna **i s daty** `startsAt` / `endsAt`.
+  Období se nefiltruje v cache: `new Date()` by v ní zamrzlo (pravidlo 3
+  v „Cache a renderovací režimy") a homepage zůstává statická.
+- **Klient** v `useEffect` vybere okno (`pickPopup`): aktuální, neviděné
+  v téže verzi, nejvyšší `priority`, při shodě vyšší id. Server kreslí `null`,
+  takže se při hydrataci nic nerozchází.
+- **Zapamatuje se v okamžiku zobrazení**, ne zavření: kdo odejde přes tlačítko,
+  nesmí okno při návratu dostat podruhé. Zobrazení znovu vynutí zvýšení pole
+  `version`; oprava překlepu verzi měnit nemusí (proto se nepoužívá
+  `updatedAt`).
+- **Bez `localStorage`** (zablokované úložiště) se okno **neukáže**; bez paměti
+  by se ukazovalo při každé návštěvě. Klíč `hc-popups` je funkční úložiště,
+  souhlas nepotřebuje, ale je popsaný na `/cookies`.
+- **Neplatné datum** v `startsAt` / `endsAt` znamená „neukazovat".
+
+## Cookie lišta má přednost
+
+Nový návštěvník by jinak dostal lištu i okno naráz. Po uplynutí zpoždění okno
+zkontroluje třídu `show--consent` na `<html>` (přidává ji
+`vanilla-cookieconsent` 3.1.0, dokud je vidět úvodní lišta); je-li tam, počká
+na událost `cc:onFirstConsent` a ukáže se o 0,6 s později. Proto je
+`delaySeconds` od 1: lišta se vykresluje asynchronně po mountu a kratší zpoždění
+by závod prohrálo. Okno na kategorii souhlasu nezávisí (nic nesleduje).
+
+**Past při ručním testu:** knihovna má výchozí `hideFromBots: true`, takže
+v automatizovaném prohlížeči (`navigator.webdriver === true`) lištu vůbec
+nevytvoří a okno se ukáže hned. Na ověření pořadí je potřeba před načtením
+stránky přepsat `navigator.webdriver` na `false`.
+
+## `<dialog>` a Tailwind
+
+Okno je nativní `<dialog>` + `showModal()`: focus trap, Esc, inertní pozadí
+i vrácení fokusu bez JS navíc (Radix Dialog by do bundlu homepage přidal
+desítky kB). Preflight Tailwindu nuluje `margin`, a tím i centrování, které
+dialogu dává prohlížeč; proto má `m-auto`. Klik na zatemnění se pozná podle
+`event.target === event.currentTarget`, což funguje jen s `p-0` na dialogu
+a vlastním obalem obsahu. Fotka je ozdobná (`alt=""`), význam nese nadpis;
+výjimkou je plakát (viz „Vzhledy").
+
+## Nasazení
+
+- Migrace `20261222_124442_popups_collection` **před buildem** (prerender
+  homepage čte tabulku `popups`). Je aditivní: enum `enum_popups_variant`
+  (výchozí `card`), tabulka `popups`, FK na `media` (`ON DELETE set null`),
+  indexy a sloupec `popups_id` v `payload_locked_documents_rels`; `down` je
+  odstraní. Pořadí v `down` je upravené ručně: vygenerovaný kód nejdřív
+  smazal tabulku s `CASCADE` (a s ní FK) a následné odebrání FK pak padalo.
+  Ověřeno `up` → `down` → `up` na kopii lokální databáze.
+- Po nasazení spustit seed, vyplnit fotku v adminu a okno zapnout. Uložení
+  v adminu expiruje tag `popups-list` hned (`revalidatePopups`, `{ expire: 0 }`).
+
+## Neověřeno a mimo rozsah
+
+- Fotky a plakát se lokálně zkoušely jen s testovacími médii nahranými do
+  kopie databáze (placeholdery z `public/vzory/`), ne se skutečnou fotkou
+  z utkání.
+- Lokální ruční test: dev server otevírat na `http://localhost:…`, ne
+  `127.0.0.1` — Next 16 v devu odmítne HMR websocket z jiného originu
+  a stránka se pak vůbec nehydratuje (okno se neukáže).
+- Uložení v adminu → okamžité obnovení homepage se netestovalo; hook je
+  stejná továrna jako u tréninků.
+- Okno je jen na homepage; zobrazení na dalších stránkách by chtělo pole
+  `showOn` a vykreslení v layoutu.
+
 # Synchronizace VČHL (ahl.cz)
 
 Zápasy, výsledky, tabulka, branky a sestavy se z ahl.cz stahují automaticky.
