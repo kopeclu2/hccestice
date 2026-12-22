@@ -166,10 +166,11 @@ export const fetchMatchDetail = cachedQuery(
 
     return toMatchDetail(match, await resolveReport(match))
   },
-  // `v2` = view-model s časovou osou (`timeline`), `v3` = výsledek `otLoss`, `v4` = třetiny jako čísla;
+  // `v2` = view-model s časovou osou (`timeline`), `v3` = výsledek `otLoss`, `v4` = třetiny jako čísla,
+  // `v5` = tresty na ose nesou `ours` (a přibyly soupeřovy);
   // stará entry by stránku shodila nebo lhala, takže změna tvaru znamená
   // novou verzi klíče.
-  { key: 'match-detail', version: 'v4', tags: [CACHE_TAGS.matches, CACHE_TAGS.posts] },
+  { key: 'match-detail', version: 'v5', tags: [CACHE_TAGS.matches, CACHE_TAGS.posts] },
 )
 
 /**

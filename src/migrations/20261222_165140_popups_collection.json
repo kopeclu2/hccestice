@@ -19813,6 +19813,14 @@
           "primaryKey": false,
           "notNull": false
         },
+        "side": {
+          "name": "side",
+          "type": "enum_matches_penalties_side",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'ours'"
+        },
         "minutes": {
           "name": "minutes",
           "type": "numeric",
@@ -28546,6 +28554,14 @@
         "opp"
       ]
     },
+    "public.enum_matches_penalties_side": {
+      "name": "enum_matches_penalties_side",
+      "schema": "public",
+      "values": [
+        "ours",
+        "opp"
+      ]
+    },
     "public.enum_matches_status": {
       "name": "enum_matches_status",
       "schema": "public",
@@ -28748,6 +28764,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "4b444d4a-e779-409b-bb8a-65ff22f6aa36",
+  "id": "e0a15269-83de-44a8-bdc2-bbbd7cd344de",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -101,34 +101,54 @@ describe('vchl zápasy: sestavení z detailu', () => {
 })
 
 describe('vchl zápasy: tresty a statistika', () => {
-  it('tresty jen Čestic, s vazbou na hráče', () => {
-    const rows = buildPenalties(detail, 'home', idPlayers)
+  it('tresty Čestic s vazbou na hráče', () => {
+    const rows = buildPenalties(detail, 'home', idPlayers).filter((r) => r.side === 'ours')
     expect(rows).toHaveLength(6)
     expect(rows.every((r) => r.player != null)).toBe(true)
     expect(rows.find((r) => r.time === '8:18')).toEqual({
       time: '8:18',
+      side: 'ours',
       minutes: 2,
       kind: 'Menší trest',
       reason: 'Vysoká hůl',
       player: 44079,
       playerName: 'Jakub Všetečka',
     })
+  })
+
+  it('tresty soupeře se ukládají bez hráče i bez jména', () => {
+    const rows = buildPenalties(detail, 'home', idPlayers)
+    const opp = rows.filter((r) => r.side === 'opp')
+    expect(rows).toHaveLength(detail.penalties!.length)
+    expect(opp.length).toBeGreaterThan(0)
+    expect(opp.every((r) => r.player === null && r.playerName === null)).toBe(true)
+    expect(opp.every((r) => r.time && r.minutes != null)).toBe(true)
     expect(rows.some((r) => r.playerName === 'Roman Fuks')).toBe(false)
+  })
+
+  it('při shodném čase je náš trest před soupeřovým', () => {
+    const rows = buildPenalties(detail, 'home', idPlayers)
+    for (let i = 1; i < rows.length; i++) {
+      const [a, b] = [rows[i - 1]!, rows[i]!]
+      if (a.time === b.time) expect(a.side === 'opp' && b.side === 'ours').toBe(false)
+    }
   })
 
   it('tresty hostů: 46992 z pohledu hostujícího týmu', () => {
     expect(detail2.away.name).toMatch(/Divo/)
-    const rows = buildPenalties(detail2, 'away', idPlayers)
-    expect(rows).toHaveLength(11)
+    const ours = (side: 'home' | 'away') =>
+      buildPenalties(detail2, side, idPlayers).filter((r) => r.side === 'ours')
+    expect(ours('away')).toHaveLength(11)
     expect(
       detail2.penalties!.filter((p) => p.side === 'away').every((p) => p.teamCode === 'DIV'),
     ).toBe(true)
-    expect(buildPenalties(detail2, 'home', idPlayers)).toHaveLength(8)
+    expect(ours('home')).toHaveLength(8)
   })
 
   it('nespárovaný hráč nechá vazbu prázdnou, jméno zůstane', () => {
     const rows = buildPenalties(detail, 'home', { idFor: () => null })
-    expect(rows.every((r) => r.player === null && r.playerName)).toBe(true)
+    const ours = rows.filter((r) => r.side === 'ours')
+    expect(ours.every((r) => r.player === null && r.playerName)).toBe(true)
   })
 
   it('kandidáti na hráče zahrnují i hráče z trestů', () => {

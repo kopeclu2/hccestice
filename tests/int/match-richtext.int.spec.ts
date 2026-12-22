@@ -78,7 +78,15 @@ describe('buildScorers', () => {
           special: 'pp',
         },
         { type: 'goal', ours: false, time: '8:00', score: '1:1' },
-        { type: 'penalty', time: '9:00', player: 'Vacek', minutes: 2, kind: null, reason: null },
+        {
+          type: 'penalty',
+          ours: true,
+          time: '9:00',
+          player: 'Vacek',
+          minutes: 2,
+          kind: null,
+          reason: null,
+        },
       ],
     },
     {

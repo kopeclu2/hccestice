@@ -127,9 +127,13 @@ const countScore = (events: MatchTimelineEvent[], weAreHome: boolean): ScorePair
   return orientPair(weAreHome, ours, opp)
 }
 
+/** Trest soupeře — bez hráče, synchronizace ho neukládá. */
+export type OppPenaltyRow = Omit<MatchPenaltyRow, 'player'>
+
 /**
- * Časová osa po třetinách — branky obou týmů a tresty HC Čestice v jednom
- * chronologickém sledu (styl Livesportu, ale jen s naší stranou).
+ * Časová osa po třetinách — branky a tresty obou týmů v jednom
+ * chronologickém sledu (styl Livesportu). Naše strana se jmény, soupeř
+ * ztišeně a bez jmen: gól jen se stavem, trest jen s minutami a důvodem.
  *
  * - Nejdřív se vše stabilně seřadí: ručně zapsané branky nemusí být
  *   seřazené a seskupování jen sousedů by vyrobilo dvě skupiny téhož názvu
@@ -144,8 +148,9 @@ export const buildTimeline = (
   penalties: readonly MatchPenaltyRow[],
   homeThirds: readonly ScorePair[],
   weAreHome: boolean,
+  oppPenalties: readonly OppPenaltyRow[] = [],
 ): MatchTimelinePeriod[] => {
-  const items = [
+  const items: { key: number; rank: number; label: string; event: MatchTimelineEvent }[] = [
     ...goals.map((goal) => ({
       key: sortKey(goal),
       rank: 0,
@@ -156,7 +161,13 @@ export const buildTimeline = (
       key: sortKey(penalty),
       rank: 1,
       label: periodLabel(penalty),
-      event: { type: 'penalty' as const, ...penalty },
+      event: { type: 'penalty' as const, ours: true as const, ...penalty },
+    })),
+    ...oppPenalties.map((penalty) => ({
+      key: sortKey(penalty),
+      rank: 2,
+      label: periodLabel(penalty),
+      event: { type: 'penalty' as const, ours: false as const, ...penalty },
     })),
   ].sort((a, b) => a.key - b.key || a.rank - b.rank)
 
@@ -177,14 +188,27 @@ export const buildTimeline = (
 
 /* ── Tresty a statistika ─────────────────────────────────────────────────── */
 
+type StoredPenalty = NonNullable<Match['penalties']>[number]
+
+const penaltyBase = (penalty: StoredPenalty): OppPenaltyRow => ({
+  time: penalty.time ?? '',
+  minutes: penalty.minutes ?? null,
+  kind: penalty.kind || null,
+  reason: penalty.reason || null,
+})
+
+/** Tresty HC Čestice; řádek bez `side` je starší zápis, kdy se ukládaly jen naše. */
 const toPenalties = (match: Match): MatchPenaltyRow[] =>
-  (match.penalties ?? []).map((penalty) => ({
-    time: penalty.time ?? '',
-    player: goalName(penalty.playerName, penalty.player) ?? 'Neznámý hráč',
-    minutes: penalty.minutes ?? null,
-    kind: penalty.kind || null,
-    reason: penalty.reason || null,
-  }))
+  (match.penalties ?? [])
+    .filter((penalty) => penalty.side !== 'opp')
+    .map((penalty) => ({
+      ...penaltyBase(penalty),
+      player: goalName(penalty.playerName, penalty.player) ?? 'Neznámý hráč',
+    }))
+
+/** Tresty soupeře — jméno hráče se neukládá, a i kdyby v DB bylo, nečte se. */
+const toOppPenalties = (match: Match): OppPenaltyRow[] =>
+  (match.penalties ?? []).filter((penalty) => penalty.side === 'opp').map(penaltyBase)
 
 const numberRow = (
   label: string,
@@ -292,7 +316,7 @@ export const toMatchDetail = (match: Match, report: Post | null): MatchDetail =>
     outcome: hasScore ? matchOutcome(match) : null,
     seasonSlug: season?.slug || null,
     seasonLabel: season ? seasonShortLabel(season) : null,
-    timeline: buildTimeline(goals, penalties, thirds, weAreHome),
+    timeline: buildTimeline(goals, penalties, thirds, weAreHome, toOppPenalties(match)),
     goalsOurs: goals.filter((goal) => goal.ours).length,
     penalties,
     penaltyMinutes: penalties.reduce((sum, penalty) => sum + (penalty.minutes ?? 0), 0),

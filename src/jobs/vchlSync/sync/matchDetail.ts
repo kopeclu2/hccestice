@@ -11,9 +11,10 @@ import type { PlayerCandidate } from './players'
  * začne brát nové pole: zápasy se zápisem s nižší verzí (`null` = 1) se pak
  * jednorázově stáhnou znovu (backfill), i když jsou starší než `RECENT_DAYS`.
  *
- * 1 = branky, sestavy, třetiny; 2 = + tresty a statistika zápasu.
+ * 1 = branky, sestavy, třetiny; 2 = + tresty a statistika zápasu;
+ * 3 = + tresty soupeře (bez hráče).
  */
-export const DETAIL_VERSION = 2
+export const DETAIL_VERSION = 3
 
 /**
  * Detail jen pro naše zápasy. Chyba jednoho detailu nesmí zastavit zbytek
@@ -157,26 +158,31 @@ export function buildLineup(detail: AhlMatchDetail, side: 'home' | 'away', playe
 }
 
 /**
- * Tresty hráčů Čestic. Tresty soupeře se záměrně neukládají (rozhodnutí
- * správce): nikde se nezobrazují a nemají koho odkazovat. Jejich počet a
- * minuty nese `buildMatchStats`.
+ * Tresty obou týmů. U soupeře se ukládá jen čas, minuty, druh a důvod —
+ * **ne hráč** (rozhodnutí správce 7. 12. 2026: jméno hráče cizího klubu
+ * web nepotřebuje, tak ho ani nedrží). Osa je ukazuje tlumeně jako gól
+ * soupeře.
  */
 export function buildPenalties(detail: AhlMatchDetail, side: 'home' | 'away', players: Resolve) {
   // `null` = tabulka byla nečitelná; volající tresty vůbec nezapisuje.
-  const rows = (detail.penalties ?? [])
-    .filter((p) => p.side === side)
-    .map((p) => ({
+  const rows = (detail.penalties ?? []).map((p) => {
+    const ours = p.side === side
+    return {
       time: p.time,
+      side: ours ? ('ours' as const) : ('opp' as const),
       minutes: p.minutes,
       kind: p.kind,
       reason: p.reason,
-      player: p.player ? players.idFor(p.player.playerId, p.player.name) : null,
-      playerName: p.player?.name ?? p.playerText ?? null,
-    }))
-  // Kanonické pořadí (viz `byNumberLast`): čas numericky, pak jméno a zbytek.
+      player: ours && p.player ? players.idFor(p.player.playerId, p.player.name) : null,
+      playerName: ours ? (p.player?.name ?? p.playerText ?? null) : null,
+    }
+  })
+  // Kanonické pořadí (viz `byNumberLast`): čas numericky, naše před soupeřovými,
+  // pak jméno a zbytek.
   return rows.sort(
     (a, b) =>
       toSeconds(a.time) - toSeconds(b.time) ||
+      Number(a.side === 'opp') - Number(b.side === 'opp') ||
       byName(a.playerName, b.playerName) ||
       byNumberLast(a.minutes, b.minutes) ||
       byName(a.kind, b.kind) ||

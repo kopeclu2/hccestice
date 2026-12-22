@@ -45,6 +45,8 @@ export const buildMatchSummary = (periods: MatchTimelinePeriod[]): MatchSummary 
 
   for (const event of periods.flatMap((period) => period.events)) {
     if (event.type === 'penalty') {
+      // Souhrn je jen za Čestice; soupeřův trest nemá ani jméno hráče.
+      if (!event.ours) continue
       const minutes = event.minutes ?? 0
       const row = penalties.get(event.player) ?? { name: event.player, minutes: 0, count: 0 }
       row.minutes += minutes

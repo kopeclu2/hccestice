@@ -673,11 +673,12 @@ export interface Match {
       }[]
     | null;
   /**
-   * Tresty hráčů HC Čestice ze zápisu o utkání. Plní synchronizace; tresty soupeře se neukládají.
+   * Tresty ze zápisu o utkání. Plní synchronizace; u trestů soupeře se hráč neukládá.
    */
   penalties?:
     | {
         time?: string | null;
+        side?: ('ours' | 'opp') | null;
         minutes?: number | null;
         kind?: string | null;
         reason?: string | null;
@@ -3605,6 +3606,7 @@ export interface MatchesSelect<T extends boolean = true> {
     | T
     | {
         time?: T;
+        side?: T;
         minutes?: T;
         kind?: T;
         reason?: T;

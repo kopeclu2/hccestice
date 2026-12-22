@@ -27,6 +27,7 @@ const theirs = (time: string): MatchTimelineEvent => ({
 
 const penalty = (time: string, player: string, minutes: number | null): MatchTimelineEvent => ({
   type: 'penalty',
+  ours: true,
   time,
   player,
   minutes,
@@ -88,5 +89,16 @@ describe('buildMatchSummary', () => {
     const summary = buildMatchSummary([period([theirs('1:00')])])
     expect(summary.points).toEqual([])
     expect(summary.penalties).toEqual([])
+  })
+
+  it('tresty soupeře se do souhrnu ani do minut nepočítají', () => {
+    const summary = buildMatchSummary([
+      period([
+        penalty('2:00', 'Vacek', 2),
+        { type: 'penalty', ours: false, time: '3:00', minutes: 5, kind: null, reason: null },
+      ]),
+    ])
+    expect(summary.penalties.map((row) => row.name)).toEqual(['Vacek'])
+    expect(summary.penaltyMinutes).toBe(2)
   })
 })

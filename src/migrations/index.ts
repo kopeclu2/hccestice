@@ -17,7 +17,8 @@ import * as migration_20261016_085646_drop_author_contacts from './20261016_0856
 import * as migration_20261025_070842_trainings_collection from './20261025_070842_trainings_collection'
 import * as migration_20261025_074956_trainings_drop_block_rows from './20261025_074956_trainings_drop_block_rows'
 import * as migration_20261029_055349_hidden_on_web from './20261029_055349_hidden_on_web'
-import * as migration_20261222_124442_popups_collection from './20261222_124442_popups_collection'
+import * as migration_20261207_151452_opp_penalties from './20261207_151452_opp_penalties'
+import * as migration_20261222_165140_popups_collection from './20261222_165140_popups_collection'
 
 export const migrations = [
   {
@@ -116,8 +117,13 @@ export const migrations = [
     name: '20261029_055349_hidden_on_web',
   },
   {
-    up: migration_20261222_124442_popups_collection.up,
-    down: migration_20261222_124442_popups_collection.down,
-    name: '20261222_124442_popups_collection',
+    up: migration_20261207_151452_opp_penalties.up,
+    down: migration_20261207_151452_opp_penalties.down,
+    name: '20261207_151452_opp_penalties',
+  },
+  {
+    up: migration_20261222_165140_popups_collection.up,
+    down: migration_20261222_165140_popups_collection.down,
+    name: '20261222_165140_popups_collection',
   },
 ]
