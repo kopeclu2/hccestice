@@ -117,8 +117,7 @@ export function resolvePopupVariant(
  * Prázdná karta s křížkem by byla horší než žádné okno.
  *
  * Tlačítko se bere jen s textem **i** bezpečnou adresou. Zpoždění je od
- * jedné sekundy: cookie lišta se vykresluje asynchronně po mountu a okno
- * musí vědět, jestli ji má počkat.
+ * jedné sekundy, aby se okno neukázalo dřív, než se stránka stihne vykreslit.
  */
 export function toPopupView(doc: PopupDoc): PopupView | null {
   const delay = doc.delaySeconds ?? DEFAULT_DELAY_S

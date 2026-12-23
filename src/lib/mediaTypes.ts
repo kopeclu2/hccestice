@@ -26,6 +26,7 @@ const EXTENSIONS_BY_MIME: Readonly<Record<string, readonly string[]>> = {
   'image/x-icon': IMAGE_EXTENSIONS,
   'application/pdf': ['pdf'],
   'audio/mpeg': ['mp3'],
+  'video/webm': ['webm'],
   'application/msword': ['doc'],
   // Starý binární kontejner Office (OLE/CFB): detekce nerozliší .doc od .xls.
   'application/x-cfb': ['doc', 'xls'],
