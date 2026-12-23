@@ -110,8 +110,8 @@ export const Media: CollectionConfig = {
      * které prohlížeč při přímém otevření `/api/media/file/:jmeno` vykreslí a
      * spustí vložený `<script>` (stored XSS z účtu přihlášeného editora).
      * Seznam odpovídá reálným typům v produkční databázi
-     * (`select distinct mime_type from media`) + `image/webp` pro budoucí
-     * uploady. Velikost souboru hlídá `upload.limits.fileSize`
+     * (`select distinct mime_type from media`) + `image/webp` a `video/webm`
+     * pro budoucí uploady. Velikost souboru hlídá `upload.limits.fileSize`
      * v `payload.config.ts` — tam je globální pro všechny upload kolekce.
      */
     mimeTypes: [
@@ -123,6 +123,7 @@ export const Media: CollectionConfig = {
       'image/x-icon',
       'application/pdf',
       'audio/mpeg',
+      'video/webm',
       'application/msword',
       'application/x-cfb',
       'application/vnd.ms-excel',

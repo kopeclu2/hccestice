@@ -22,8 +22,8 @@ import { cn } from '@/lib/utils'
  * pole „Vzhled okna"). Všechny vzhledy vedle sebe nad ukázkovými daty, aby
  * si správce vybral očima, ne podle názvu v selectu.
  *
- * Okna jsou statická: bez `<dialog>`, bez paměti a bez čekání na cookie
- * lištu, takže křížek a tlačítka tady nic nezavírají. Kreslí je tytéž
+ * Okna jsou statická: bez `<dialog>` a bez paměti, takže křížek a tlačítka
+ * tady nic nezavírají. Kreslí je tytéž
  * komponenty jako na homepage (`PopupContent`, `popupFrameClassName`).
  *
  * Obrázky jsou vygenerované placeholdery v `public/vzory/`, ne produkční

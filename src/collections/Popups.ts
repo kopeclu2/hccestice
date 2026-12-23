@@ -10,6 +10,7 @@ import { text, upload } from 'payload/shared'
 
 import { authenticated } from '../access/authenticated'
 import { revalidatePopups, revalidatePopupsDelete } from '../hooks/revalidatePopups'
+import { getServerSideURL } from '../lib/getURL'
 import { linkUrlValidator } from '../lib/linkUrl'
 
 /**
@@ -102,6 +103,11 @@ export const Popups: CollectionConfig = {
     description:
       'Okno, které se jednou ukáže návštěvníkovi homepage. Ukáže se jen zapnuté a v nastaveném období; zavřené okno se už stejnému návštěvníkovi neukáže.',
     defaultColumns: ['title', 'variant', 'active', 'startsAt', 'endsAt'],
+    // Okno se kreslí vedle formuláře za běhu: stránka dostává rozepsaná data
+    // přes `postMessage` a nepotřebuje koncepty ani uložení.
+    livePreview: {
+      url: ({ data }) => `${getServerSideURL()}/vzory/nahled-okna?id=${data?.id ?? ''}`,
+    },
   },
   defaultSort: '-createdAt',
   fields: [

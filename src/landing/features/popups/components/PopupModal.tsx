@@ -7,15 +7,6 @@ import { readSeen } from '@/landing/features/popups/memory'
 import { pickPopup, type PopupView } from '@/landing/features/popups/view/popup'
 
 /**
- * `vanilla-cookieconsent` přidá tuhle třídu na `<html>`, dokud je vidět
- * úvodní lišta (`document.documentElement`, ověřeno v balíčku 3.1.0).
- */
-const CONSENT_VISIBLE_CLASS = 'show--consent'
-
-/** Pauza mezi vyřízením cookie lišty a ukázáním okna, ať se nepřekryjí. */
-const AFTER_CONSENT_MS = 600
-
-/**
  * Dialog s obsahem je v samostatném chunku. `loadDialog` ho stahuje ručně
  * (rozehřátí cache modulu), `dynamic` ho pak jen vykreslí — okno se kvůli
  * stahování neopozdí a chunk se vůbec nestahuje, když se nemá co ukázat.
@@ -36,7 +27,12 @@ const PopupDialog = dynamic(loadDialog, { ssr: false })
  * a stahují se až po uplynutí zpoždění — a jen tomu, komu se okno ukáže.
  * Bez zapnutého okna stránka tuhle komponentu nevykreslí vůbec (viz `page.tsx`).
  *
- * Tahle komponenta je jen chování (výběr, cookie lišta, paměť). Vzhled kreslí
+ * Na cookie liště okno **nezávisí**: ukáže se po zpoždění každému, kdo ho ještě
+ * neviděl, ať lištu vyřídil, ignoruje, nebo ji ještě nevidí. `<dialog>` je
+ * v top layer, takže lištu překryje a ta je pod ním inertní, dokud se okno
+ * nezavře.
+ *
+ * Tahle komponenta je jen chování (výběr, paměť, časování). Vzhled kreslí
  * `PopupContent` podle `variant`, bez vazby na `<dialog>`, takže ho umí ukázat
  * i statický katalog `/vzory/vyskakovaci-okna`.
  */
@@ -50,28 +46,14 @@ export function PopupModal({ popups }: { popups: readonly PopupView[] }) {
     const chosen = pickPopup(popups, Date.now(), seen)
     if (!chosen) return
 
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const reveal = () => setPopup(chosen)
-    const afterConsent = () => {
-      timer = setTimeout(reveal, AFTER_CONSENT_MS)
-    }
-
-    timer = setTimeout(() => {
+    const timer = setTimeout(() => {
       // Chunk se stahuje až po zpoždění, ne při načtení stránky: do té doby
       // se s hydratací a obrázky hlavního obsahu nepere o šířku pásma.
       void loadDialog()
-      // Nový návštěvník má dole cookie lištu; okno počká, až ji vyřídí.
-      if (document.documentElement.classList.contains(CONSENT_VISIBLE_CLASS)) {
-        window.addEventListener('cc:onFirstConsent', afterConsent, { once: true })
-      } else {
-        reveal()
-      }
+      setPopup(chosen)
     }, chosen.delayMs)
 
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('cc:onFirstConsent', afterConsent)
-    }
+    return () => clearTimeout(timer)
   }, [popups])
 
   if (!popup) return null

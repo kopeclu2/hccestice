@@ -17,6 +17,8 @@ describe('checkUploadExtension', () => {
     ['stary.png', 'image/jpeg'], // import z eStránky: nesoulad dvou obrázkových přípon je neškodný
     ['rozpis.pdf', 'application/pdf'],
     ['skladba.mp3', 'audio/mpeg'],
+    ['klip.webm', 'video/webm'],
+    ['KLIP.WEBM', 'video/webm'],
     ['tabulka.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
     ['dopis.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
     ['stare.doc', 'application/x-cfb'],
@@ -39,6 +41,10 @@ describe('checkUploadExtension', () => {
     ['x.mp3.html', 'audio/mpeg'],
     ['x.pdf', 'image/png'],
     ['x.jpg', 'audio/mpeg'],
+    ['x.html', 'video/webm'],
+    ['x.mp4', 'video/webm'],
+    ['x.webm', 'image/png'],
+    ['x.webm.html', 'video/webm'],
   ])('odmítne %s s typem %s', (filename, mime) => {
     expect(checkUploadExtension(filename, mime)).toEqual(expect.any(String))
   })
@@ -56,11 +62,12 @@ describe('checkUploadExtension', () => {
 })
 
 describe('mediaSecurityHeaders', () => {
-  it('obrázek a zvuk zůstanou inline, jen s CSP', () => {
+  it('obrázek, zvuk a video zůstanou inline, jen s CSP', () => {
     expect(mediaSecurityHeaders('image/jpeg')).toEqual({
       'Content-Security-Policy': MEDIA_CONTENT_SECURITY_POLICY,
     })
     expect(mediaSecurityHeaders('audio/mpeg')).not.toHaveProperty('Content-Disposition')
+    expect(mediaSecurityHeaders('video/webm')).not.toHaveProperty('Content-Disposition')
   })
 
   it('PDF, Office, HTML a neznámý typ se stahují', () => {

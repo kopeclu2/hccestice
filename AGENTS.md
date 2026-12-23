@@ -1051,10 +1051,11 @@ dokument je jedno okno; ukáže se vždy jen jedno.
 | fetcher | `features/popups/data.ts` → `fetchPopups` (`cachedQuery`, klíč `popups` `v2`, tag `popups-list`, `revalidate: 3600`) |
 | výběr okna | `features/popups/view/popup.ts` (`toPopupView`, `resolvePopupVariant`, `isPopupLive`, `pickPopup`; čisté, testované v `tests/int/popups.int.spec.ts`) |
 | paměť | `features/popups/memory.ts` (`localStorage`, klíč `hc-popups`, mapa `{ id okna: verze }`) |
-| chování | `features/popups/components/PopupModal.tsx` (klientská: výběr okna, cookie lišta, paměť, časování); vykresluje ji `(landing)/page.tsx` jen když je zapnuté aspoň jedno okno a mimo draft mód |
+| chování | `features/popups/components/PopupModal.tsx` (klientská: výběr okna, paměť, časování); vykresluje ji `(landing)/page.tsx` jen když je zapnuté aspoň jedno okno a mimo draft mód |
 | dialog | `features/popups/components/PopupDialog.tsx` (nativní `<dialog>`, `showModal`, `markSeen`); líný chunk, `PopupModal` ho načte přes `dynamic()` až po zpoždění okna |
 | vzhledy | `PopupContent.tsx` (výběr vzhledu, `popupFrameClassName`, `popupLabelProps`) → `PopupCard`, `PopupPhotoFull`, `PopupSplit`, `PopupDark`, `PopupPoster`, sdílené díly `PopupParts.tsx`; bez hooků a bez `<dialog>` |
 | katalog | `/vzory/vyskakovaci-okna` (všechny vzhledy staticky vedle sebe, noindex; obrázky jsou placeholdery v `public/vzory/`, povolené v `images.localPatterns`) |
+| náhled v adminu | `admin.livePreview` v `Popups.ts` → `/vzory/nahled-okna?id=<id>` (`PopupLivePreview.tsx`, `useLivePreview`); okno se mění s psaním, ještě před uložením; vidět ho umí jen uložený dokument (potřebuje `id`) |
 | seed | `scripts/seed/seed-popup.ts` (vánoce 2026, `variant: 'card'`, zakládá **vypnuté**; výchozí je nanečisto, zápis `--apply`) |
 
 ## Vzhledy (`variant`)
@@ -1083,6 +1084,27 @@ pole, která dávají smysl (`admin.condition`).
   vzhledů je fotka ozdobná (`alt=""`) a dialog pojmenovává nadpis.
 - `PopupView` je unie podle `variant` (`PopupTextView | PopupPosterView`);
   změna tvaru zvedla klíč cache na `v2`.
+
+## Živý náhled v adminu
+
+Tlačítko **Náhled** u okna otevře panel s iframe `/vzory/nahled-okna?id=<id>`.
+Co je na něm k vědění:
+
+- **`id` v adresě je podmínka.** `useLivePreview` podle `initialData.id` volá
+  `POST /api/popups/<id>` (s `X-Payload-HTTP-Method-Override: GET`), kde server
+  doplní rozepsaná data a načte obrázek. Bez `id` je to `/api/popups/undefined`
+  → 404 a náhled zůstane na hlášce „Vyplňte nadpis". Proto `admin.livePreview.url`
+  přidává `?id=` a stránka ho čte ze `searchParams`.
+- **Stránka sama žádná data nemá**, takže nemusí být za přihlášením a nic
+  neuniká; je `noindex`. Cookie lišta (`#cc-main`) se v ní schová stylem,
+  jinak by v iframe překryla náhled.
+- **Kreslí `toPopupView` → `PopupContent`**, tedy včetně náhrad za chybějící
+  fotku (velká fotka bez fotky je karta). Bez `<dialog>`, paměti a zpoždění.
+- Náhled se po ručním obnovení samotného iframe znovu nenaplní; stačí obnovit
+  admin.
+- V lokálním dev stavu musí `NEXT_PUBLIC_SERVER_URL` (`localhost:3000`) sedět
+  s portem, na kterém admin běží, jinak míří iframe jinam a cookie přihlášení
+  neprojde (`csrf`).
 
 ## Dopad na rychlost
 
@@ -1127,19 +1149,24 @@ Okno nesmí zpomalit homepage (naměřeno na produkčním buildu `next build`,
   souhlas nepotřebuje, ale je popsaný na `/cookies`.
 - **Neplatné datum** v `startsAt` / `endsAt` znamená „neukazovat".
 
-## Cookie lišta má přednost
+## Okno nezávisí na cookie liště
 
-Nový návštěvník by jinak dostal lištu i okno naráz. Po uplynutí zpoždění okno
-zkontroluje třídu `show--consent` na `<html>` (přidává ji
-`vanilla-cookieconsent` 3.1.0, dokud je vidět úvodní lišta); je-li tam, počká
-na událost `cc:onFirstConsent` a ukáže se o 0,6 s později. Proto je
-`delaySeconds` od 1: lišta se vykresluje asynchronně po mountu a kratší zpoždění
-by závod prohrálo. Okno na kategorii souhlasu nezávisí (nic nesleduje).
+Okno se ukáže po zpoždění (`delaySeconds`) každému, kdo ho ještě neviděl,
+bez ohledu na cookie lištu (rozhodnutí uživatele 22. 12. 2026). Dřív čekalo na
+`cc:onFirstConsent` a kdo lištu nevyřídil, ho nikdy neviděl (na produkci se to
+projevilo hned po zapnutí prvního okna); ani čekání s horní mezí 8 s
+nevyhovovalo, takže se vazba na lištu zrušila úplně. Okno na kategorii souhlasu
+nezávisí (nic nesleduje) a klíč `hc-popups` je funkční úložiště.
+
+Okno a lišta se proto mohou sejít. `<dialog>` je v top layer a `showModal()`
+dělá zbytek stránky inertním, takže lišta je pod oknem nepřístupná, dokud se
+okno nezavře; pak jde vyřídit normálně. Nic se tím neztrácí (souhlas se
+neuděluje potichu a lišta zůstává), jen je potřeba jeden klik navíc.
 
 **Past při ručním testu:** knihovna má výchozí `hideFromBots: true`, takže
 v automatizovaném prohlížeči (`navigator.webdriver === true`) lištu vůbec
-nevytvoří a okno se ukáže hned. Na ověření pořadí je potřeba před načtením
-stránky přepsat `navigator.webdriver` na `false`.
+nevytvoří. Při testu s lištou je potřeba před načtením stránky přepsat
+`navigator.webdriver` na `false`.
 
 ## `<dialog>` a Tailwind
 
